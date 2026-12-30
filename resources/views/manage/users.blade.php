@@ -257,38 +257,43 @@
                                 <option value="caraka">Caraka</option>
                             </select>
                         </div>
-                        <div class="form-group d-none" id="import-user-group">
-                            <label for="kelas">Kelas</label>
-                            <select name="kelas_id" id="import-kelas-select" class="form-control">
-                                <option value="">Pilih Kelas</option>
-                                @foreach ($kelas as $item)
-                                    <option value="{{ $item->id }}">{{ $item->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
                         <div class="form-group">
                             <label for="file">File CSV | Excel</label>
-                            <input type="file" name="file" id="file" class="form-control" required>
+                            <input type="file" name="file" id="file" class="form-control" accept=".csv,.xlsx,.xls" required>
                         </div>
                         <div class="form-group align-items-center">
-                            <label for="table">Contoh Table</label>
-                            <span class="text-danger">*Tidak di beri header</span>
-                            <a href="{{ asset('assets/example-import/Data User (Contoh).xlsx') }}"
-                                class="btn btn-danger float-right mb-2"><i class="fa-regular fa-download"></i></a>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <label for="table" class="mb-0">Contoh Format</label>
+                                    <small class="d-block text-muted">Baris 1 (header) otomatis dilewati saat import.</small>
+                                </div>
+                                <a id="btn-download-template"
+                                    href="{{ route('admin.manage.user.import.template', ['role' => 'siswa']) }}"
+                                    class="btn btn-danger btn-sm">
+                                    <i class="fa-regular fa-download mr-1"></i> Template
+                                </a>
+                            </div>
+                            <small id="import-template-hint" class="text-info mb-2 d-none">
+                                Untuk <strong>Siswa</strong>, semua kelas bisa digabung dalam 1 file. Template sudah dilengkapi dropdown kelas sesuai data web aktif.
+                            </small>
                             <div class="table-responsive">
-                                <table class="table table-bordered">
+                                <table class="table table-bordered table-sm mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="text-center">No</th>
+                                            <th>Nama Lengkap</th>
+                                            <th>Username (Opsional)</th>
+                                            <th>Password (Opsional)</th>
+                                            <th class="import-col-kelas d-none">Kelas</th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
                                         <tr>
                                             <td class="text-center">1</td>
                                             <td>John Doe</td>
-                                            <td>JHN123 (Opsional)</td>
-                                            <td>DOE123 (Opsional)</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="text-center">...</td>
-                                            <td>....</td>
-                                            <td>...</td>
-                                            <td>...</td>
+                                            <td>JHN123</td>
+                                            <td>DOE123</td>
+                                            <td class="import-col-kelas d-none">{{ $kelas->first()->name ?? '10 PPLG 1' }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -349,6 +354,71 @@
             </div>
         </div>
     </div>
+    @if (Session::has('import_report'))
+        @php($report = Session::get('import_report'))
+        <div class="modal fade" id="importResultModal" tabindex="-1" role="dialog"
+            aria-labelledby="importResultModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="importResultModalLabel">Hasil Import Data {{ ucfirst($report['role'] ?? 'User') }}</h5>
+                        <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">×</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-wrap mb-3" style="gap: 0.5rem;">
+                            <span class="badge badge-success p-2">
+                                <i class="fa-regular fa-check mr-1"></i>{{ $report['success_count'] }} berhasil diimport
+                            </span>
+                            <span class="badge badge-danger p-2">
+                                <i class="fa-regular fa-circle-exclamation mr-1"></i>{{ $report['failed_count'] }} gagal diimport
+                            </span>
+                        </div>
+                        <p class="small text-muted mb-2">
+                            Data yang valid sudah masuk ke sistem. Silakan download <strong>Data Gagal (.xlsx)</strong>, perbaiki baris di bawah ini, lalu import ulang file tersebut (jangan import ulang file awal agar tidak duplikat).
+                        </p>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="text-center">Baris</th>
+                                        <th>Nama Lengkap</th>
+                                        <th>Username</th>
+                                        <th>Password</th>
+                                        @if (($report['role'] ?? '') === 'siswa')
+                                            <th>Kelas</th>
+                                        @endif
+                                        <th>Alasan Error</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($report['failed_rows'] as $row)
+                                        <tr>
+                                            <td class="text-center">{{ $row['row'] }}</td>
+                                            <td>{{ $row['fullname'] !== '' ? $row['fullname'] : '-' }}</td>
+                                            <td>{{ $row['username'] !== '' ? $row['username'] : '-' }}</td>
+                                            <td>{{ $row['password'] !== '' ? $row['password'] : '-' }}</td>
+                                            @if (($report['role'] ?? '') === 'siswa')
+                                                <td>{{ $row['kelas'] !== '' ? $row['kelas'] : '-' }}</td>
+                                            @endif
+                                            <td class="text-danger">{{ $row['reason'] }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-link" type="button" data-dismiss="modal">Tutup</button>
+                        <a href="{{ route('admin.manage.user.import.failed') }}" class="btn btn-warning">
+                            <i class="fa-regular fa-download mr-1"></i> Download Data Gagal (.xlsx)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 @endsection
 
 @push('js')
@@ -431,11 +501,6 @@
                 tags: true
             });
 
-            $("#import-kelas-select").select2({
-                theme: 'bootstrap-5',
-                tags: true
-            });
-
             $("#import-role-select").select2({
                 theme: 'bootstrap-5',
                 tags: true
@@ -467,13 +532,19 @@
                 }
             });
 
+            const templateBaseUrl = "{{ route('admin.manage.user.import.template') }}";
             $('#import-role-select').on('change', function() {
-                if ($(this).val() === 'siswa') {
-                    $('#import-user-group').removeClass('d-none');
-                } else {
-                    $('#import-user-group').addClass('d-none');
-                }
+                const role = $(this).val();
+                const isSiswa = role === 'siswa';
+                $('.import-col-kelas').toggleClass('d-none', !isSiswa);
+                $('#import-template-hint').toggleClass('d-none', !isSiswa).toggleClass('d-block', isSiswa);
+                const selectedRole = role || 'siswa';
+                $('#btn-download-template').attr('href', `${templateBaseUrl}?role=${encodeURIComponent(selectedRole)}`);
             });
+
+            @if (Session::has('import_report'))
+                $('#importResultModal').modal('show');
+            @endif
 
             $('#export-role-select').on('change', function() {
                 if ($(this).val() === 'siswa') {

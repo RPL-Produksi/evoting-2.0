@@ -141,19 +141,31 @@
                                 accept=".csv, .xlsx, .xls" required>
                         </div>
                         <div class="form-group">
-                            <label for="table">Contoh Table</label>
-                            <span class="text-danger">*Tidak di beri header</span>
-                            <a href="{{ asset('assets/example-import/Data Kelas (Contoh).xlsx') }}"
-                                class="btn btn-danger float-right mb-2"><i class="fa-regular fa-download"></i></a>
-                            <table class="table table-bordered">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <label for="table" class="mb-0">Contoh Format</label>
+                                    <small class="d-block text-muted">Baris 1 (header) otomatis dilewati saat import.</small>
+                                </div>
+                                <a href="{{ route('admin.manage.class.import.template') }}"
+                                    class="btn btn-danger btn-sm">
+                                    <i class="fa-regular fa-download mr-1"></i> Template
+                                </a>
+                            </div>
+                            <table class="table table-bordered table-sm mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="text-center">No</th>
+                                        <th>Nama Kelas</th>
+                                    </tr>
+                                </thead>
                                 <tbody>
                                     <tr>
                                         <td class="text-center">1</td>
                                         <td>10 AKL 1</td>
                                     </tr>
                                     <tr>
-                                        <td class="text-center">...</td>
-                                        <td>...</td>
+                                        <td class="text-center">2</td>
+                                        <td>10 PPLG 1</td>
                                     </tr>
                                 </tbody>
                             </table>

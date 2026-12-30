@@ -3,37 +3,43 @@
 namespace App\Imports;
 
 use App\Models\Kelas;
-use Maatwebsite\Excel\Concerns\ToModel;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\ToCollection;
 
-class ClassImport implements ToModel
+class ClassImport implements ToCollection
 {
-    /**
-     * @param array $row
-     *
-     * @return \Illuminate\Database\Eloquent\Model|null
-     */
-    public function model(array $row)
+    public function collection(Collection $rows)
     {
-        $name = $row[1];
-        $toLower = strtolower($name);
-        $parts = explode(' ', $name, 2);
-        $firstPart = $parts[0];
-        $remainingPart = $parts[1] ?? '';
+        foreach ($rows as $index => $row) {
+            // Skip header row (row 1)
+            if ($index === 0) {
+                continue;
+            }
 
-        if (is_numeric($firstPart)) {
-            $romanNumeral = $this->toRoman($firstPart);
-            $toLower = strtolower($romanNumeral . ' ' . $remainingPart);
-        } else {
-            $toLower = strtolower($name);
+            $name = isset($row[1]) ? trim((string) $row[1]) : '';
+            if ($name === '') {
+                continue;
+            }
+
+            $parts = explode(' ', $name, 2);
+            $firstPart = $parts[0];
+            $remainingPart = $parts[1] ?? '';
+
+            if (is_numeric($firstPart)) {
+                $romanNumeral = $this->toRoman($firstPart);
+                $toLower = strtolower($romanNumeral . ' ' . $remainingPart);
+            } else {
+                $toLower = strtolower($name);
+            }
+
+            $slug = str_replace(' ', '-', $toLower);
+
+            Kelas::create([
+                'name' => $name,
+                'slug' => $slug,
+                'is_active' => true,
+            ]);
         }
-
-        $slug = str_replace(' ', '-', $toLower);
-
-        return new Kelas([
-            'name' => $row[1],
-            'slug' => $slug,
-            'is_active' => true,
-        ]);
     }
 
     public function toRoman($num)

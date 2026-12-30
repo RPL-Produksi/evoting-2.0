@@ -44,3 +44,14 @@
 .card-zooming:hover {
     scale: 0.99;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    #preloader img {
+        animation: none;
+        opacity: 1;
+    }
+
+    .card-zooming {
+        transition: none;
+    }
+}

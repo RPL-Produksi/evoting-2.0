@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ClassTemplateExport;
 use App\Imports\ClassImport;
 use App\Models\Kelas;
 use App\Models\Notification;
@@ -110,6 +111,11 @@ class ClassController extends Controller
         Excel::import(new ClassImport, $request->file('file'));
 
         return redirect()->back()->with('success', 'Data kelas berhasil diimport');
+    }
+
+    public function downloadImportTemplate()
+    {
+        return Excel::download(new ClassTemplateExport, 'Template Import Kelas.xlsx');
     }
 
     public function deleteClass($id)

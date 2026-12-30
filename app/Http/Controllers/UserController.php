@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\UserTemplateExport;
 use App\Imports\UserImport;
 use App\Models\Kelas;
 use App\Models\Notification;
@@ -113,17 +114,65 @@ class UserController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'file' => 'required|file|mimes:csv,xlsx,xls',
-            'role' => 'required',
-            'kelas_id' => 'required_if:role,siswa',
+            'role' => 'required|in:siswa,guru,caraka',
         ]);
 
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator->errors())->withInput($request->all());
         }
 
-        Excel::import(new UserImport($request->kelas_id ?? NULL, $request->role), $request->file('file'));
+        $import = new UserImport($request->role);
+        Excel::import($import, $request->file('file'));
 
-        return redirect()->back()->with('success', 'Data user berhasil diimport');
+        $successCount = $import->getSuccessCount();
+        $failedRows = $import->getFailedRows();
+
+        if (!empty($failedRows)) {
+            $request->session()->put('import_failed_export', [
+                'role' => $request->role,
+                'rows' => $failedRows,
+            ]);
+
+            return redirect()->back()->with('import_report', [
+                'role' => $request->role,
+                'success_count' => $successCount,
+                'failed_count' => count($failedRows),
+                'failed_rows' => $failedRows,
+            ]);
+        }
+
+        $request->session()->forget('import_failed_export');
+
+        return redirect()->back()->with('success', "{$successCount} data user berhasil diimport");
+    }
+
+    public function downloadImportTemplate(Request $request)
+    {
+        $role = $request->query('role', 'siswa');
+        if (!in_array($role, ['siswa', 'guru', 'caraka'], true)) {
+            $role = 'siswa';
+        }
+
+        $filename = 'Template Import ' . ucfirst($role) . '.xlsx';
+
+        return Excel::download(new UserTemplateExport($role), $filename);
+    }
+
+    public function downloadImportFailed(Request $request)
+    {
+        $failed = $request->session()->get('import_failed_export');
+
+        if (!$failed || empty($failed['rows'])) {
+            return redirect()->back()->with('error', 'Tidak ada data gagal import yang tersedia untuk didownload.');
+        }
+
+        $role = in_array($failed['role'] ?? 'siswa', ['siswa', 'guru', 'caraka'], true)
+            ? $failed['role']
+            : 'siswa';
+
+        $filename = 'Data Gagal Import ' . ucfirst($role) . '.xlsx';
+
+        return Excel::download(new UserTemplateExport($role, $failed['rows'], true), $filename);
     }
 
     public function exportUser(Request $request)

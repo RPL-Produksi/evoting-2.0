@@ -51,6 +51,7 @@ Route::group(['middleware' => ['auth', 'role:admin'], 'prefix' => 'admin'], func
             Route::get('/', 'manageClass')->name('admin.manage.class');
             Route::post('/add', 'addClass')->name('admin.manage.class.add');
             Route::post('/import', 'importClass')->name('admin.manage.class.import');
+            Route::get('/import/template', 'downloadImportTemplate')->name('admin.manage.class.import.template');
             Route::post('/{id}/update', 'updateClass')->name('admin.manage.class.update');
             Route::delete('/{id}/delete', 'deleteClass')->name('admin.manage.class.delete');
 
@@ -62,6 +63,8 @@ Route::group(['middleware' => ['auth', 'role:admin'], 'prefix' => 'admin'], func
             Route::get('/', 'manageUser')->name('admin.manage.users');
             Route::post('/add', 'addUser')->name('admin.manage.user.add');
             Route::post('/import', 'importUser')->name('admin.manage.user.import');
+            Route::get('/import/template', 'downloadImportTemplate')->name('admin.manage.user.import.template');
+            Route::get('/import/failed', 'downloadImportFailed')->name('admin.manage.user.import.failed');
             Route::get('/export', 'exportUser')->name('admin.manage.user.export');
             Route::post('/{id}/update', 'updateUser')->name('admin.manage.user.update');
             Route::delete('/{username}/delete', 'deleteUser')->name('admin.manage.user.delete');
