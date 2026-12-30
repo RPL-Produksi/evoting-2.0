@@ -121,6 +121,8 @@ class UserController extends Controller
             return redirect()->back()->withErrors($validator->errors())->withInput($request->all());
         }
 
+        set_time_limit(300);
+
         $import = new UserImport($request->role);
         Excel::import($import, $request->file('file'));
 

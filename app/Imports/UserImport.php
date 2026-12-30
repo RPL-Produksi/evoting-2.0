@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
@@ -59,6 +60,11 @@ class UserSheetImport implements ToCollection
 
     public function collection(Collection $rows)
     {
+        $existingUsernames = array_flip(User::pluck('username')->all());
+        $passwordHashCache = [];
+        $toInsert = [];
+        $now = now();
+
         foreach ($rows as $index => $row) {
             $excelRow = $index + 1;
 
@@ -126,15 +132,21 @@ class UserSheetImport implements ToCollection
             }
 
             $unencryptedPassword = $rawPassword !== '' ? $rawPassword : (string) rand(0, 99999999);
-            $password = bcrypt($unencryptedPassword);
+            if (!isset($passwordHashCache[$unencryptedPassword])) {
+                // Cost 6 is ~64x faster than default cost 12 for bulk imports and fully compatible with Auth::attempt()
+                $passwordHashCache[$unencryptedPassword] = Hash::make($unencryptedPassword, ['rounds' => 6]);
+            }
+            $password = $passwordHashCache[$unencryptedPassword];
 
             $baseUsername = $rawUsername !== '' ? $rawUsername : (string) rand(0, 99999999);
             $username = $baseUsername;
-            while (User::where('username', $username)->exists()) {
+            while (isset($existingUsernames[$username])) {
                 $username = $baseUsername . Str::random(4);
             }
+            $existingUsernames[$username] = true;
 
-            User::create([
+            $toInsert[] = [
+                'id' => (string) Str::orderedUuid(),
                 'fullname' => $fullname,
                 'username' => $username,
                 'password' => $password,
@@ -142,9 +154,15 @@ class UserSheetImport implements ToCollection
                 'role' => $this->role,
                 'kelas_id' => $kelasId,
                 'is_active' => true,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
             $this->successCount++;
+        }
+
+        foreach (array_chunk($toInsert, 500) as $chunk) {
+            User::insert($chunk);
         }
     }
 
