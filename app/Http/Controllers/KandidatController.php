@@ -149,11 +149,10 @@ class KandidatController extends Controller
 
         $votedUsers = DB::table('votings')
             ->where('pemilu_id', $pemilu->id)
-            ->distinct('user_id')
-            ->count('user_id');
+            ->count();
 
         $votesPerClass = DB::table('votings')
-            ->select('class_name', DB::raw('COUNT(DISTINCT user_id) as votes_count'))
+            ->select('class_name', DB::raw('COUNT(*) as votes_count'))
             ->where('pemilu_id', $pemilu->id)
             ->groupBy('class_name')
             ->orderBy('class_name')

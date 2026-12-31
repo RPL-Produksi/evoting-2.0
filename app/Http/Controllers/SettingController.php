@@ -14,7 +14,7 @@ class SettingController extends Controller
         $notificationCount = Notification::count();
         $notification = Notification::latest()->limit(5)->get();
 
-        confirmDelete('Reset Pengguna', 'Apakah kamu yakin ingin mereset semua data pengguna?');
+        confirmDelete('Reset Data', 'Apakah kamu yakin ingin menghapus semua data? Data yang telah dihapus tidak dapat dikembalikan!');
         return view('settings', compact([
             'notification',
             'notificationCount',
@@ -23,17 +23,15 @@ class SettingController extends Controller
 
     public function nonactiveUser()
     {
-        User::where('role', '!=', 'admin')->get()->each(function ($user) {;
-           $user->where('is_active', true)->update(['is_active' => false]);
-        });
-        return redirect()->back()->with('success', 'Semua data pengguna telah dinonaktifkan');
+        User::where('role', '!=', 'admin')->delete();
+
+        return redirect()->back()->with('success', 'Semua data pengguna telah dihapus');
     }
 
     public function nonactiveClass()
     {
-        Kelas::all()->each(function ($kelas) {
-           $kelas->where('is_active', true)->update(['is_active' => false]);
-        });
-        return redirect()->back()->with('success', 'Semua data kelas telah dinonaktifkan');
+        Kelas::query()->delete();
+
+        return redirect()->back()->with('success', 'Semua data kelas telah dihapus');
     }
 }
